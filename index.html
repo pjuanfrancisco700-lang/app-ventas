@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>App Vendedor - Ventas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f5f5f7;
+      color: #111;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+
+    h1, h2 {
+      margin: 0 0 8px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      color: #555;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      color: #555;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 999px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #111827;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+      margin-top: 8px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row > div {
+      flex: 1;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: #e5f3ff;
+      color: #1d4ed8;
+      margin-top: 4px;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    .status.ok {
+      color: #15803d;
+    }
+
+    .status.error {
+      color: #b91c1c;
+    }
+
+    .small {
+      font-size: 0.8rem;
+      color: #777;
+    }
+
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Tarjeta de configuración -->
+  <div class="card">
+    <h1>App Vendedor</h1>
+    <p class="small">Configura tus datos una vez. La app los recordará en este dispositivo.</p>
+
+    <label for="vendedor">Nombre vendedor</label>
+    <input id="vendedor" type="text" placeholder="Ej. Sergio Pascual">
+
+    <div class="row">
+      <div>
+        <label for="ruta">Ruta</label>
+        <input id="ruta" type="text" placeholder="Ej. 17029">
+      </div>
+      <div>
+        <label for="presupuesto">Presupuesto Q</label>
+        <input id="presupuesto" type="number" inputmode="decimal" placeholder="Ej. 442232">
+      </div>
+    </div>
+
+    <button id="btnGuardarConfig">Guardar configuración</button>
+    <div class="small" id="configGuardadaText"></div>
+  </div>
+
+  <!-- Tarjeta de captura de venta -->
+  <div class="card">
+    <h2>Registrar venta</h2>
+    <span class="badge" id="badgeResumen"></span>
+
+    <label for="fecha">Fecha</label>
+    <input id="fecha" type="date">
+
+    <label for="cliente">Cliente</label>
+    <input id="cliente" type="text" placeholder="Ej. Tienda María">
+
+    <label for="monto">Monto (Q)</label>
+    <input id="monto" type="number" inputmode="decimal" placeholder="Ej. 350.50">
+
+    <label for="tipoVenta">Tipo de venta</label>
+    <select id="tipoVenta">
+      <option value="Contado">Contado</option>
+      <option value="Crédito">Crédito</option>
+    </select>
+
+    <label for="comentario">Comentario</label>
+    <textarea id="comentario" placeholder="Ej. Pedido BNC, preventa, sin efectivo, etc."></textarea>
+
+    <button id="btnEnviarVenta">Enviar venta</button>
+    <button class="btn-secondary" id="btnLimpiar">Limpiar formulario</button>
+
+    <div class="status" id="status"></div>
+  </div>
+
+</div>
+
+<script>
+  // 🔗 Pega aquí la URL de tu Apps Script Web App
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzwfsZaZWmOeN-bHV1CesRfa4M5rZw0qG0fcBn4sc4W8TgYDCxRK9HItK-ibRn1HOJjsA/exec';
+
+  const inputVendedor    = document.getElementById('vendedor');
+  const inputRuta        = document.getElementById('ruta');
+  const inputPresupuesto = document.getElementById('presupuesto');
+  const inputFecha       = document.getElementById('fecha');
+  const inputCliente     = document.getElementById('cliente');
+  const inputMonto       = document.getElementById('monto');
+  const inputTipoVenta   = document.getElementById('tipoVenta');
+  const inputComentario  = document.getElementById('comentario');
+
+  const btnGuardarConfig = document.getElementById('btnGuardarConfig');
+  const btnEnviarVenta   = document.getElementById('btnEnviarVenta');
+  const btnLimpiar       = document.getElementById('btnLimpiar');
+
+  const statusDiv        = document.getElementById('status');
+  const configGuardadaText = document.getElementById('configGuardadaText');
+  const badgeResumen     = document.getElementById('badgeResumen');
+
+  // Cargar config desde localStorage
+  function cargarConfig() {
+    const config = JSON.parse(localStorage.getItem('configVendedor') || '{}');
+    if (config.vendedor) inputVendedor.value = config.vendedor;
+    if (config.ruta) inputRuta.value = config.ruta;
+    if (config.presupuesto) inputPresupuesto.value = config.presupuesto;
+
+    if (config.vendedor || config.ruta) {
+      configGuardadaText.textContent = `Configuración cargada para ${config.vendedor || ''} ${config.ruta ? ' - Ruta ' + config.ruta : ''}`;
+      actualizarBadge();
+    }
+
+    // Fecha de hoy por defecto
+    const hoy = new Date().toISOString().split('T')[0];
+    inputFecha.value = hoy;
+  }
+
+  function guardarConfig() {
+    const config = {
+      vendedor: inputVendedor.value.trim(),
+      ruta: inputRuta.value.trim(),
+      presupuesto: inputPresupuesto.value.trim()
+    };
+    localStorage.setItem('configVendedor', JSON.stringify(config));
+    configGuardadaText.textContent = 'Configuración guardada ✔';
+    actualizarBadge();
+  }
+
+  function actualizarBadge() {
+    const config = JSON.parse(localStorage.getItem('configVendedor') || '{}');
+    if (config.vendedor || config.ruta) {
+      badgeResumen.textContent = `${config.vendedor || ''} ${config.ruta ? '• Ruta ' + config.ruta : ''}`;
+    } else {
+      badgeResumen.textContent = 'Sin configuración';
+    }
+  }
+
+  async function enviarVenta() {
+    statusDiv.textContent = '';
+    statusDiv.className = 'status';
+
+    const config = JSON.parse(localStorage.getItem('configVendedor') || '{}');
+
+    if (!config.vendedor || !config.ruta) {
+      statusDiv.textContent = 'Primero guarda tu configuración (vendedor y ruta).';
+      statusDiv.classList.add('error');
+      return;
+    }
+
+    if (!inputCliente.value.trim() || !inputMonto.value.trim()) {
+      statusDiv.textContent = 'Cliente y monto son obligatorios.';
+      statusDiv.classList.add('error');
+      return;
+    }
+
+    const payload = {
+      vendedor: config.vendedor,
+      ruta: config.ruta,
+      presupuesto: config.presupuesto,
+      fecha: inputFecha.value,
+      cliente: inputCliente.value.trim(),
+      monto: inputMonto.value.trim(),
+      tipoVenta: inputTipoVenta.value,
+      comentario: inputComentario.value.trim()
+    };
+
+    try {
+      statusDiv.textContent = 'Enviando venta...';
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors', // Para evitar problemas de CORS al menos en el envío
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      // Como usamos no-cors, no siempre podemos leer la respuesta,
+      // pero asumimos que si no hay error de red, se envió.
+      statusDiv.textContent = 'Venta registrada (revisa en supervisor).';
+      statusDiv.classList.add('ok');
+
+      // Opcional: limpiar campos de venta
+      inputCliente.value = '';
+      inputMonto.value = '';
+      inputComentario.value = '';
+
+    } catch (err) {
+      statusDiv.textContent = 'Error al enviar la venta: ' + err.toString();
+      statusDiv.classList.add('error');
+    }
+  }
+
+  function limpiarFormulario() {
+    inputCliente.value = '';
+    inputMonto.value = '';
+    inputComentario.value = '';
+    statusDiv.textContent = '';
+    statusDiv.className = 'status';
+  }
+
+  btnGuardarConfig.addEventListener('click', guardarConfig);
+  btnEnviarVenta.addEventListener('click', enviarVenta);
+  btnLimpiar.addEventListener('click', limpiarFormulario);
+
+  cargarConfig();
+</script>
+</body>
+</html>
